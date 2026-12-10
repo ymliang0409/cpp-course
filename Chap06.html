@@ -1,0 +1,740 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>一維陣列互動講義</title>
+<meta name="claude:search" content="C/C++ 第六章一維陣列的互動講義。可以逐行追蹤陣列的輸入、輸出、加總與找最高分程式，看每個元素格子跟著變化；也能試驗陣列宣告、索引超出範圍、各種初始化寫法，以及陣列複製、比較、相加的正確與錯誤做法。最後有可重複作答、附逐行追蹤解析的 APCS 觀念題。">
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;600&family=LXGW+WenKai+TC:wght@400;700&family=Noto+Sans+TC:wght@400;500;700&display=swap">
+<style>
+/* Layout: chapter handout — concept text on the left, a live code tracer or flowchart on the right, quiz at the end */
+:root{
+  --bg:#F2F4F0; --surface:#FFFFFF; --ink:#1C251F; --muted:#5B6860; --line:#D3DBD2;
+  --accent:#2E6A3E; --accent-soft:#E1EDE2; --on-accent:#FFFFFF;
+  --code-bg:#18211B; --code-fg:#DCE6DD; --code-dim:#6E7E72; --cur:#3D4A2A; --cur-bar:#F1C94A;
+  --seg:#F1C94A; --seg-ink:#18211B;
+  --t-k:#8FD3A4; --t-f:#7FC4E8; --t-s:#F0B97A; --t-n:#E8A0C8; --t-c:#7D8E81;
+  --ok:#2C7A4B; --ok-soft:#DDEFE3; --bad:#B23E2C; --bad-soft:#F6E0DB; --warn:#9A6A00;
+  --g-a:#2E6A3E; --g-b:#5E9A4C; --g-c:#C9A227; --g-d:#C9772F; --g-f:#B23E2C;
+  --f-display:"LXGW WenKai TC","Kaiti TC","STKaiti","KaiTi",serif;
+  --f-body:"Noto Sans TC","PingFang TC","Microsoft JhengHei",system-ui,sans-serif;
+  --f-code:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,Consolas,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#111612; --surface:#19201B; --ink:#E2EAE3; --muted:#97A59B; --line:#2B352E;
+  --accent:#86C796; --accent-soft:#223228; --on-accent:#0F1611;
+  --code-bg:#0C110D; --code-fg:#DCE6DD; --code-dim:#5E6E62; --cur:#36401F; --cur-bar:#F1C94A;
+  --ok:#7FCB98; --ok-soft:#1E3326; --bad:#F0907C; --bad-soft:#3A2420; --warn:#E5B95A;
+  --g-a:#5FA872; --g-b:#8DBF6E; --g-c:#D9B648; --g-d:#DB9050; --g-f:#D96A55;
+  color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#111612; --surface:#19201B; --ink:#E2EAE3; --muted:#97A59B; --line:#2B352E;
+  --accent:#86C796; --accent-soft:#223228; --on-accent:#0F1611;
+  --code-bg:#0C110D; --code-fg:#DCE6DD; --code-dim:#5E6E62; --cur:#36401F; --cur-bar:#F1C94A;
+  --ok:#7FCB98; --ok-soft:#1E3326; --bad:#F0907C; --bad-soft:#3A2420; --warn:#E5B95A;
+  --g-a:#5FA872; --g-b:#8DBF6E; --g-c:#D9B648; --g-d:#DB9050; --g-f:#D96A55;
+  color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.75}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--bg)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;line-height:1.25;margin:0}
+p{margin:0}
+code,.mono{font-family:var(--f-code);font-size:.9em}
+:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+header{padding-block:40px 20px}
+.kicker{font-size:13px;letter-spacing:.12em;color:var(--muted);text-transform:uppercase}
+h1{font-size:clamp(34px,6vw,54px);font-weight:700;margin-top:6px}
+h1 em{font-style:normal;color:var(--accent)}
+.lede{max-width:62ch;color:var(--muted);margin-top:10px}
+.legend{display:flex;flex-wrap:wrap;gap:8px 18px;margin-top:16px;font-size:14px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:3px;display:inline-block}
+
+nav{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
+nav .wrap{display:flex;gap:6px;overflow-x:auto;padding-block:10px;scrollbar-width:none}
+nav a{flex:none;text-decoration:none;color:var(--ink);font-size:14px;padding:5px 12px;border-radius:999px;border:1px solid var(--line);background:var(--surface);white-space:nowrap}
+nav a:hover{border-color:var(--accent);color:var(--accent)}
+
+section{padding-block:44px 8px;scroll-margin-top:64px}
+.sec-head{display:flex;align-items:baseline;gap:12px;margin-bottom:18px;flex-wrap:wrap}
+.sec-no{font-family:var(--f-code);font-size:14px;color:var(--accent);font-weight:600}
+h2{font-size:clamp(26px,4vw,34px)}
+h3{font-size:21px;margin-bottom:6px}
+.grid2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.3fr);gap:28px;align-items:start}
+.grid-even{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:20px;align-items:start}
+.grid3{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px}
+@media (max-width:880px){.grid2,.grid-even{grid-template-columns:minmax(0,1fr)}}
+@media (max-width:700px){.grid3{grid-template-columns:minmax(0,1fr)}}
+.stack{display:flex;flex-direction:column;gap:14px;min-width:0}
+.note{border-left:3px solid var(--warn);padding:6px 12px;background:var(--surface);font-size:15px}
+.muted{color:var(--muted)}
+.small{font-size:14px}
+ul.plain{margin:0;padding-left:1.2em}
+ul.plain li{margin:3px 0}
+
+pre.snip{margin:0;background:var(--code-bg);color:var(--code-fg);font-family:var(--f-code);font-size:14px;line-height:1.65;padding:12px 14px;border-radius:8px;overflow-x:auto}
+.t-k{color:var(--t-k);font-weight:600}.t-f{color:var(--t-f)}.t-s{color:var(--t-s)}.t-n{color:var(--t-n)}.t-c{color:var(--t-c);font-style:italic}
+
+/* flowcharts */
+svg.fc{width:100%;height:auto;display:block;max-width:420px;margin:0 auto}
+.fc .n{fill:var(--surface);stroke:var(--ink);stroke-width:1.4;transition:fill .2s,stroke .2s}
+.fc .d{fill:var(--accent-soft);stroke:var(--accent);stroke-width:1.5}
+.fc .e{stroke:var(--muted);stroke-width:1.5;fill:none;transition:stroke .2s}
+.fc text{fill:var(--ink);font-size:13px;text-anchor:middle;font-family:var(--f-body)}
+.fc text.lb{fill:var(--muted);font-size:12px;font-family:var(--f-code);text-anchor:start}
+.fc .ah{fill:var(--muted)}
+.fc .on .n,.fc .n.on{fill:var(--cur-bar);stroke:var(--ink)}
+.fc .on text{fill:#18211B}
+.fc .e.on{stroke:var(--cur-bar);stroke-width:3}
+.fc .dim{opacity:.35}
+.fig{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:14px;min-width:0}
+.fig figcaption{font-size:14px;color:var(--muted);text-align:center;margin-top:6px}
+figure{margin:0}
+
+/* symbol table */
+.sym{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:10px}
+@media (max-width:700px){.sym{grid-template-columns:repeat(2,minmax(0,1fr))}}
+.sym button{font:inherit;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:10px;padding:10px 8px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:4px}
+.sym button:hover,.sym button.on{border-color:var(--accent)}
+.sym button.on{background:var(--accent-soft)}
+.sym svg{width:90px;height:44px}
+.sym svg *{fill:none;stroke:var(--ink);stroke-width:1.5}
+.sym b{font-size:14px}
+.sym-info{min-height:2.5em}
+
+/* tracer */
+.tracer{background:var(--code-bg);color:var(--code-fg);border-radius:10px;overflow:hidden;min-width:0;display:flex;flex-direction:column}
+.tr-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline;padding:10px 14px 4px;font-size:13px;flex-wrap:wrap}
+.tr-title{font-weight:700;color:var(--code-fg)}
+.tr-count{font-family:var(--f-code);color:var(--code-dim);font-variant-numeric:tabular-nums}
+.tr-code{position:relative;font-family:var(--f-code);font-size:14px;line-height:1.7;max-height:340px;overflow:auto;padding:4px 0}
+.ln{display:flex;white-space:pre;border-left:3px solid transparent;padding-right:14px;min-width:max-content}
+.ln .no{width:38px;flex:none;text-align:right;padding-right:12px;color:var(--code-dim);user-select:none}
+.ln.cur{background:var(--cur);border-left-color:var(--cur-bar)}
+.seg{border-radius:3px}
+.seg.on{background:var(--seg);color:var(--seg-ink)}
+.seg.on span{color:var(--seg-ink)}
+.tr-note{min-height:2.2em;padding:6px 14px;font-size:14px;color:var(--cur-bar);border-top:1px solid #ffffff14}
+.tr-io{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.4fr);border-top:1px solid #ffffff14}
+@media (max-width:480px){.tr-io{grid-template-columns:minmax(0,1fr)}}
+.tr-vars,.tr-out{padding:8px 14px 10px;min-width:0}
+.tr-out{border-left:1px solid #ffffff14}
+.cap{font-size:11px;letter-spacing:.14em;color:var(--code-dim);margin-bottom:4px}
+.panel .cap,.stack>.cap{color:var(--muted)}
+.tr-vars dl{margin:0;display:flex;flex-wrap:wrap;gap:6px}
+.tr-vars dl div{display:flex;gap:6px;font-family:var(--f-code);font-size:14px;background:#ffffff0d;border-radius:5px;padding:2px 8px;font-variant-numeric:tabular-nums}
+.tr-vars dl div.chg{background:#F1C94A33;box-shadow:inset 0 0 0 1px #F1C94A88}
+.tr-vars dt{color:var(--t-f)}.tr-vars dd{margin:0}
+.tr-vars dt::after{content:" ="}
+.tr-out pre{margin:0;font-family:var(--f-code);font-size:14px;line-height:1.5;max-height:150px;overflow:auto;white-space:pre-wrap;word-break:break-all;color:#E9F2EA}
+.tr-out pre:empty::before{content:"（尚無輸出）";color:var(--code-dim)}
+.tr-ctrl{display:flex;gap:6px;align-items:center;flex-wrap:wrap;padding:10px 14px;background:#ffffff08;border-top:1px solid #ffffff14}
+.tr-ctrl button{font:inherit;font-size:13px;border:1px solid #ffffff2a;background:transparent;color:var(--code-fg);border-radius:6px;padding:4px 10px;cursor:pointer}
+.tr-ctrl button:hover:not(:disabled){background:#ffffff14}
+.tr-ctrl button:disabled{opacity:.35;cursor:default}
+.tr-ctrl button.primary{background:var(--cur-bar);color:#18211B;border-color:var(--cur-bar);font-weight:700;min-width:76px}
+.tr-ctrl input[type=range]{flex:1 1 120px;accent-color:var(--cur-bar);min-width:100px}
+
+/* controls */
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px;min-width:0}
+.ctl-row{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center}
+label.chk{display:inline-flex;gap:8px;align-items:center;cursor:pointer;font-size:15px}
+input[type=number],input[type=text],select{font:inherit;font-family:var(--f-code);font-size:15px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:4px 8px}
+input[type=number]{width:5.2em}
+input[type=range]{accent-color:var(--accent)}
+.btn{font:inherit;font-size:14px;border:1px solid var(--line);background:var(--surface);color:var(--ink);border-radius:999px;padding:4px 12px;cursor:pointer}
+.btn:hover{border-color:var(--accent);color:var(--accent)}
+.btn.on{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.btn.primary{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.console{margin:0;background:var(--code-bg);color:#E9F2EA;font-family:var(--f-code);font-size:14px;line-height:1.5;padding:10px 12px;border-radius:8px;overflow-x:auto;white-space:pre}
+.console .in{color:var(--t-f)}
+.status{font-size:15px;font-weight:500}
+.status.ok{color:var(--ok)}.status.bad{color:var(--bad)}
+
+/* data tables */
+.tbl{overflow-x:auto}
+table.dt{border-collapse:collapse;width:100%;font-size:15px;font-variant-numeric:tabular-nums}
+table.dt th{font-weight:600;text-align:left;font-size:13px;color:var(--muted);border-bottom:1.5px solid var(--ink);padding:6px 10px}
+table.dt td{border-bottom:1px solid var(--line);padding:6px 10px}
+table.dt td.m{font-family:var(--f-code)}
+table.dt tr.hit td{background:var(--accent-soft)}
+.rv{font:inherit;font-family:var(--f-code);font-size:14px;min-width:84px;border:1px dashed var(--line);background:var(--bg);color:var(--ink);border-radius:6px;padding:2px 8px;cursor:pointer}
+.rv.shown{border-style:solid}
+.rv.t{color:var(--ok);border-color:var(--ok)}
+.rv.f{color:var(--bad);border-color:var(--bad)}
+.tog{font:inherit;font-family:var(--f-code);font-weight:700;font-size:16px;min-width:64px;border-radius:8px;border:1.5px solid var(--line);background:var(--bg);color:var(--ink);padding:6px 10px;cursor:pointer}
+.tog[aria-pressed="true"]{background:var(--accent);color:var(--on-accent);border-color:var(--accent)}
+.expr{display:flex;flex-direction:column;gap:6px}
+.expr-row{display:flex;flex-wrap:wrap;align-items:center;gap:8px 12px;padding:8px 10px;border:1px solid var(--line);border-radius:8px;background:var(--bg)}
+.expr-row code{font-size:15px}
+.expr-row .steps{font-family:var(--f-code);font-size:14px;color:var(--muted)}
+.expr-row .res{font-family:var(--f-code);font-weight:700}
+.big-eval{font-family:var(--f-code);font-size:16px;line-height:1.9}
+.big-eval .r{font-weight:700;color:var(--accent)}
+
+/* grade bar */
+.gbar{position:relative;display:flex;height:34px;border-radius:6px;overflow:hidden;font-family:var(--f-code);font-size:13px;color:#fff}
+.gbar div{display:grid;place-items:center;font-weight:700}
+.gmark{position:relative;height:16px}
+.gmark span{position:absolute;top:0;transform:translateX(-50%);font-family:var(--f-code);font-size:12px;color:var(--ink);transition:left .15s}
+.gmark span::after{content:"▼";display:block;text-align:center;line-height:1}
+.gaxis{display:flex;justify-content:space-between;font-family:var(--f-code);font-size:12px;color:var(--muted)}
+
+/* setw cells */
+.cells{display:flex;gap:3px;flex-wrap:wrap}
+.cells span{width:30px;height:34px;display:grid;place-items:center;font-family:var(--f-code);font-size:17px;border:1px solid var(--line);border-radius:4px;background:var(--surface)}
+.cells span.pad{background:var(--accent-soft);color:var(--accent)}
+.cells span.sp{color:var(--muted)}
+
+/* quiz */
+.score{display:flex;gap:14px;align-items:center;flex-wrap:wrap;font-size:15px}
+.score b{font-family:var(--f-code);font-variant-numeric:tabular-nums}
+.quiz{display:flex;flex-direction:column;gap:22px;margin-top:16px}
+.q{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:18px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:18px}
+@media (max-width:880px){.q{grid-template-columns:minmax(0,1fr)}}
+.q-tag{font-family:var(--f-code);font-size:12px;color:var(--accent);letter-spacing:.06em}
+.q-text{font-size:16px;margin:4px 0 12px}
+.opts{display:flex;flex-direction:column;gap:8px}
+.opt{display:flex;gap:10px;align-items:flex-start;text-align:left;font:inherit;font-size:15px;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 12px;cursor:pointer}
+.opt:hover:not(:disabled){border-color:var(--accent)}
+.opt:disabled{cursor:default}
+.opt .L{font-family:var(--f-code);font-weight:600;flex:none}
+.opt .v{font-family:var(--f-code);white-space:pre-wrap;font-size:14px}
+.opt.right{background:var(--ok-soft);border-color:var(--ok)}
+.opt.wrong{background:var(--bad-soft);border-color:var(--bad)}
+.exp{margin-top:12px;font-size:15px;display:flex;flex-direction:column;gap:10px}
+.exp .verdict{font-weight:700}
+.exp .verdict.ok{color:var(--ok)}.exp .verdict.bad{color:var(--bad)}
+table.mini{border-collapse:collapse;font-size:14px;width:100%}
+table.mini th,table.mini td{border-bottom:1px solid var(--line);padding:4px 8px;text-align:left;vertical-align:top}
+table.mini td.bad{color:var(--bad);font-weight:700}
+.sgrid{display:grid;grid-template-columns:repeat(11,minmax(0,1fr));gap:2px;font-family:var(--f-code);font-size:11px}
+.sgrid span{text-align:center;padding:2px 0;border-radius:3px;background:var(--bg)}
+.sgrid span.bad{background:var(--bad);color:#fff;font-weight:700}
+details.trace summary{cursor:pointer;color:var(--accent);font-size:14px;font-weight:500;margin-top:10px}
+details.trace[open] summary{margin-bottom:8px}
+footer{padding-block:40px 56px;color:var(--muted);font-size:14px}
+@media (prefers-reduced-motion:reduce){*{transition:none!important}}
+body{margin:0}[hidden]{display:none!important}img{max-width:100%}
+:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+</style>
+</head>
+<body>
+<style>
+/* chapter 6 additions */
+.chiprow{display:flex;flex-wrap:wrap;gap:6px}
+.arr{display:flex;flex-wrap:wrap;gap:4px}
+.cell{min-width:52px;display:flex;flex-direction:column;align-items:center;border:1.5px solid var(--line);border-radius:6px;background:var(--surface);padding:3px 6px 4px;transition:background .15s,border-color .15s}
+.cell .ix{font-family:var(--f-code);font-size:11px;color:var(--muted)}
+.cell .v{font-family:var(--f-code);font-size:17px;font-weight:600;font-variant-numeric:tabular-nums}
+.cell .ad{font-family:var(--f-code);font-size:10px;color:var(--muted)}
+.cell.z .v{color:var(--muted);font-weight:400}
+.cell.g .v{color:var(--warn)}
+.cell.hi{background:var(--seg);border-color:var(--ink)}.cell.hi .ix,.cell.hi .v,.cell.hi .ad{color:var(--seg-ink)}
+.cell.mx{border-color:var(--accent);box-shadow:inset 0 0 0 2px var(--accent)}
+.cell.oob{border-style:dashed;border-color:var(--bad);background:var(--bad-soft)}.cell.oob .v,.cell.oob .ix{color:var(--bad)}
+.cell.diff{border-color:var(--bad)}
+button.cell{font:inherit;cursor:pointer;color:var(--ink)}
+.arr-row{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.arr-row .nm{font-family:var(--f-code);font-weight:700;min-width:2.2em}
+.tr-arr{padding:8px 14px;border-top:1px solid #ffffff14;display:flex;flex-direction:column;gap:6px}
+.tr-arr .cell{background:#ffffff0a;border-color:#ffffff26;min-width:46px}
+.tr-arr .cell .ix{color:var(--code-dim)}.tr-arr .cell .v{color:var(--code-fg)}
+.tr-arr .cell.hi{background:var(--seg);border-color:var(--seg)}.tr-arr .cell.hi .ix,.tr-arr .cell.hi .v{color:var(--seg-ink)}
+.tr-arr .cell.mx{border-color:#8FD3A4;box-shadow:inset 0 0 0 2px #8FD3A4}
+.tr-arr .cell.z .v{color:var(--code-dim)}
+.tr-arr .nm{color:var(--t-f)}
+.cmp{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media (max-width:760px){.cmp{grid-template-columns:minmax(0,1fr)}}
+.cmp pre{max-height:300px;overflow:auto}
+.count{font-family:var(--f-code);font-size:28px;font-weight:700;color:var(--accent)}
+.count.bad{color:var(--bad)}
+.opbtn{display:flex;flex-direction:column;gap:2px;text-align:left;font:inherit;font-size:14px;border:1.5px solid var(--line);background:var(--surface);color:var(--ink);border-radius:8px;padding:6px 10px;cursor:pointer}
+.opbtn code{font-size:13px}
+.opbtn.bad code::before{content:"✗ ";color:var(--bad)}
+.opbtn.good code::before{content:"✓ ";color:var(--ok)}
+.opbtn.on{border-color:var(--accent);background:var(--accent-soft)}
+.ops{display:grid;grid-template-columns:repeat(auto-fill,minmax(170px,1fr));gap:8px}
+.res-msg{font-size:15px}
+.res-msg.bad{color:var(--bad);font-weight:600}.res-msg.ok{color:var(--ok);font-weight:600}.res-msg.warn{color:var(--warn);font-weight:600}
+</style>
+
+<header class="wrap">
+  <div class="kicker">C/C++ 程式設計 · 第六章</div>
+  <h1>一維陣列 <em>互動講義</em></h1>
+  <p class="lede">看陣列怎麼在記憶體裡排成一排、索引怎麼對應到每個元素，用迴圈一次處理整排資料。程式範例都能逐行追蹤，陣列的每一格會跟著變化，最後有 7 題 APCS 觀念題。</p>
+  <div class="legend">
+    <span><i class="sw" style="background:#F1C94A"></i>正在執行的那一行／正在存取的元素</span>
+    <span><i class="sw" style="background:#F1C94A55;box-shadow:inset 0 0 0 1px #F1C94A"></i>這一步剛改變的變數</span>
+  </div>
+</header>
+
+<nav aria-label="章節"><div class="wrap">
+  <a href="#why">陣列的意義</a><a href="#decl">宣告與索引</a><a href="#init">初始化</a><a href="#ops">陣列的操作</a><a href="#max">實作：找最高分</a><a href="#quiz-sec">APCS 觀念題</a>
+</div></nav>
+
+<main class="wrap">
+
+<!-- 6.1 -->
+<section id="why">
+  <div class="sec-head"><span class="sec-no">6.1</span><h2>陣列的意義</h2></div>
+  <div class="stack">
+    <p>要輸入全班的成績並加總，如果每個學生都用一個變數，學生越多，程式就越長。拉動滑桿比較兩種寫法：</p>
+    <div class="panel ctl-row">
+      <label for="wn">學生人數：</label>
+      <input type="range" id="wn" min="6" max="200" value="6" style="flex:1 1 200px">
+      <b class="mono" id="wn-v">6</b>
+    </div>
+    <div class="cmp">
+      <div class="stack">
+        <div class="ctl-row"><h3 style="margin:0">用一般變數</h3><span class="count bad" id="wc1"></span><span class="small muted">行</span></div>
+        <pre class="snip" id="wcode1"></pre>
+      </div>
+      <div class="stack">
+        <div class="ctl-row"><h3 style="margin:0">用陣列</h3><span class="count" id="wc2"></span><span class="small muted">行</span></div>
+        <pre class="snip" id="wcode2"></pre>
+        <p class="small muted">不管幾個人，只要改陣列大小和迴圈次數，程式長度都一樣。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid2" style="margin-top:28px">
+    <div class="stack">
+      <p><b>陣列</b>是由一組<b>相同型態</b>的變數集合而成的，陣列的每個資料稱為<b>元素</b>。元素儲存在記憶體<b>連續</b>的位置上，透過<b>索引</b>存取元素。</p>
+      <div class="tbl"><table class="dt" id="map-tbl"></table></div>
+    </div>
+    <div class="panel stack">
+      <h3>元素在記憶體中連續排列</h3>
+      <p class="small">int 佔 4 Bytes，所以每個元素的位址相差 4。點一個元素：</p>
+      <div class="arr" id="mem"></div>
+      <p class="small" id="mem-info" aria-live="polite"></p>
+      <p class="small muted">位址為示意。電腦只要知道 a 的起始位址和索引，就能直接算出任何一個元素在哪裡，所以存取 a[0] 和 a[199] 一樣快。</p>
+    </div>
+  </div>
+</section>
+
+<!-- 6.2 -->
+<section id="decl">
+  <div class="sec-head"><span class="sec-no">6.2</span><h2>陣列的宣告與索引</h2></div>
+  <div class="grid2">
+    <div class="stack">
+      <p class="big-eval">資料型態　陣列名稱<span class="r">[陣列大小]</span>;</p>
+<pre class="snip" data-hl>int a[6];
+// 或
+int n = 6;
+int a[n];</pre>
+      <ul class="plain">
+        <li>宣告 <code>int a[6]</code> 會得到 6 個元素：<b>a[0] ～ a[5]</b>。</li>
+        <li>索引從 <b>0</b> 開始，最後一個是<b>陣列大小 − 1</b>。沒有 a[6]！</li>
+      </ul>
+      <p class="small muted">補充：<code>int a[n];</code> 用變數當大小，GCC（Code::Blocks、Dev-C++）可以編譯，但不是 C++ 標準寫法。考試時最常見的寫法是用常數，例如 <code>int a[100];</code> 宣告得比需要的大一些。</p>
+    </div>
+    <div class="panel stack">
+      <h3>試試看</h3>
+      <div class="ctl-row mono" style="font-size:15px">
+        <select id="dc-t" aria-label="資料型態"><option value="4">int</option><option value="8">double</option><option value="1">char</option></select>
+        <span>a[</span><input type="number" id="dc-n" min="1" max="12" value="6" aria-label="陣列大小"><span>];</span>
+      </div>
+      <div class="arr" id="dc-arr"></div>
+      <p class="small" id="dc-info"></p>
+      <div class="ctl-row mono" style="font-size:15px">
+        <span>存取 a[</span><input type="number" id="dc-k" value="6" aria-label="索引"><span>]</span>
+      </div>
+      <p class="res-msg" id="dc-k-msg" aria-live="polite"></p>
+    </div>
+  </div>
+</section>
+
+<!-- 6.3 -->
+<section id="init">
+  <div class="sec-head"><span class="sec-no">6.3</span><h2>陣列初始化</h2></div>
+  <div class="grid2">
+    <div class="stack">
+      <div class="tbl"><table class="dt">
+        <tr><th>寫法</th><th>結果</th></tr>
+        <tr><td class="m">int a[5] = {10, 11, 12, 13, 14};</td><td>給予全部元素初始值</td></tr>
+        <tr><td class="m">int a[5] = {10};</td><td>給予部分元素初始值，其餘自動設為 0</td></tr>
+        <tr><td class="m">int a[5] = {};<br>int a[5] = {0};</td><td>全部元素都是 0</td></tr>
+        <tr><td class="m">int a[] = {10, 11, 12, 13, 14};</td><td>不寫大小，依初始值個數視為 int a[5]</td></tr>
+      </table></div>
+      <p class="small muted">注意：<code>int a[5] = {1};</code> 只有 a[0] 是 1，其他都是 0，不是全部變成 1。要全部設成同一個非 0 的值，請用 for 迴圈。</p>
+    </div>
+    <div class="panel stack">
+      <h3>初始化實驗室</h3>
+      <div class="chiprow" id="in-pre"></div>
+      <input type="text" id="in-code" class="mono" spellcheck="false" style="width:100%" aria-label="陣列宣告">
+      <div class="arr" id="in-arr"></div>
+      <p class="res-msg" id="in-msg" aria-live="polite"></p>
+      <p class="small muted">深色數字是寫在大括號裡的值，淺色的 0 是自動補上的；橘色 ? 是沒有初始化、內容不確定的值。</p>
+    </div>
+  </div>
+  <div class="grid2" style="margin-top:28px">
+    <div class="stack">
+      <h3>用敘述給值</h3>
+      <p>宣告之後也可以再給值：用 for 給所有元素相同的初始值，或逐一指定資料值給陣列元素。</p>
+      <div class="chiprow" id="as-pre"></div>
+    </div>
+    <div id="tr-asg"></div>
+  </div>
+</section>
+
+<!-- 6.4 -->
+<section id="ops">
+  <div class="sec-head"><span class="sec-no">6.4</span><h2>陣列的操作</h2></div>
+  <div class="stack" style="margin-bottom:18px">
+    <ul class="plain">
+        <li><b>陣列名稱</b>代表陣列在記憶體的<b>位址</b>，無法只用陣列名稱存取陣列內的資料。</li>
+        <li><b>陣列元素</b>：要用索引存取，例如 a[2]。</li>
+        <li>所以陣列不能直接用 <code>=</code> 複製、不能用 <code>==</code> <code>!=</code> 比較、也不能用 <code>+</code> 相加，<b>必須用迴圈逐一處理每個元素</b>。</li>
+      </ul>
+  </div>
+  <h3>用迴圈輸入、輸出、加總</h3>
+  <div class="grid2" style="margin-top:10px">
+    <div class="stack">
+      <p>因為索引可以是變數，搭配 for 迴圈，讓 i 從 0 跑到 n − 1，就能一次處理所有元素：</p>
+<pre class="snip" data-hl>// 陣列輸入
+for (i = 0; i < 200; i++)
+    cin >> a[i];
+// 陣列輸出
+for (i = 0; i < 200; i++)
+    cout << a[i];
+// 陣列元素加總
+sum = 0;
+for (i = 0; i < 200; i++)
+    sum += a[i];</pre>
+      <label for="lp-in" class="small">右邊的程式用 6 個學生示範，鍵盤輸入（可修改）：</label>
+      <input type="text" id="lp-in" value="78 92 65 88 70 95" class="mono" spellcheck="false" style="width:100%">
+    </div>
+    <div id="tr-loop"></div>
+  </div>
+  <h3 style="margin-top:32px">複製、比較、相加也要逐一處理</h3>
+  <div class="grid2" style="margin-top:10px">
+    <div class="stack">
+      <p>點右邊的按鈕，對照錯誤（✗）和正確（✓）的寫法。正確的寫法都是用 for 迴圈，讓 i 從 0 到 4 逐一處理每個元素。</p>
+      <div class="panel stack">
+        <div class="ctl-row mono"><label for="op-a">int a[5] = {</label><input type="text" id="op-a" value="1, 2, 3, 4, 5" style="flex:1;min-width:0"><span>};</span></div>
+        <div class="ctl-row mono"><label for="op-b">int b[5] = {</label><input type="text" id="op-b" value="1, 2, 3, 4, 5" style="flex:1;min-width:0"><span>};</span></div>
+        <p class="small muted">a 和 b 的內容一開始一模一樣，試試「b != a」的結果。</p>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="ops" id="op-btns"></div>
+      <pre class="snip" id="op-code"></pre>
+      <p class="res-msg" id="op-msg" aria-live="polite"></p>
+      <div class="stack" id="op-arrs" style="gap:6px"></div>
+    </div>
+  </div>
+</section>
+
+<!-- 6.5 -->
+<section id="max">
+  <div class="sec-head"><span class="sec-no">6.5</span><h2>陣列的實作：找最高分</h2></div>
+  <div class="grid2">
+    <div class="stack">
+      <p>先假設第一個元素 a[0] 是最高分，再從第 2 個元素開始，逐一和目前的最高分比較；遇到更高的，就更新 max。</p>
+      <div class="panel stack">
+        <div class="ctl-row mono"><label for="mx-v">a[n] = {</label><input type="text" id="mx-v" value="88, 51, 84, 58, 91" style="flex:1;min-width:0"><span>};</span></div>
+        <label class="chk small"><input type="checkbox" id="mx-zero"> 把 <code>max = a[0];</code> 改成 <code>max = 0;</code></label>
+        <div class="chiprow"><button class="btn" id="mx-neg">試試全部是負數：-5, -12, -3, -8</button></div>
+        <p class="small" id="mx-note"></p>
+      </div>
+      <p class="small muted">輸出時的 <code>"\t"</code> 是 Tab，會移到下一個定位點再輸出，所以可以用來對齊輸出結果。</p>
+    </div>
+    <div id="tr-max"></div>
+  </div>
+</section>
+
+<!-- quiz -->
+<section id="quiz-sec">
+  <div class="sec-head"><span class="sec-no">6.6</span><h2>APCS 觀念題</h2></div>
+  <div class="score">
+    <span>已作答 <b id="sc-done">0</b> / <b id="sc-total">7</b></span>
+    <span>一次就答對 <b id="sc-ok">0</b></span>
+    <button class="btn" id="sc-reset">全部重做</button>
+  </div>
+  <div class="quiz" id="quiz"></div>
+</section>
+</main>
+
+<footer class="wrap">第六章 一維陣列 · 依課堂投影片與 APCS 觀念題內容製作。追蹤器是依每段程式逐行模擬的結果，記憶體位址為示意。</footer>
+
+<script>
+{
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const RE=/(\/\/.*$)|("(?:[^"\\]|\\.)*"|'(?:[^'\\]|\\.)*')|\b(int|char|double|bool|for|if|else|while|return)\b|\b(cout|cin|endl)\b|(\b\d+\b)/g;
+function hl(s){let o='',last=0;s.replace(RE,(m,cm,st,kw,io,num,idx)=>{o+=esc(s.slice(last,idx));const c=cm?'c':st?'s':kw?'k':io?'f':'n';o+=`<span class="t-${c}">${esc(m)}</span>`;last=idx+m.length;return m;});return o+esc(s.slice(last));}
+function renderLine(s){let o='',last=0;s.replace(/⟦(\d+):(.*?)⟧/g,(m,n,inner,idx)=>{o+=hl(s.slice(last,idx));o+=`<span class="seg" data-seg="${n}">${hl(inner)}</span>`;last=idx+m.length;return m;});return o+hl(s.slice(last));}
+document.querySelectorAll('[data-hl]').forEach(el=>{el.innerHTML=el.textContent.split('\n').map(hl).join('\n');});
+const $=id=>document.getElementById(id);
+const nums=s=>(String(s).match(/-?\d+/g)||[]).map(Number);
+function chips(el,items,onPick,start){items.forEach((t,i)=>{const b=document.createElement('button');b.className='btn mono';b.textContent=t;b.onclick=()=>{el.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));onPick(i);};el.appendChild(b);});if(start!=null)el.children[start].classList.add('on');}
+/* array strip: cells = [{v, cls}] */
+function strip(name,vals,o={}){const hi=o.hi??-1,mx=o.mx??-1,cls=o.cls||[];
+  return `<div class="arr-row"><span class="nm">${esc(name)}</span><div class="arr">${vals.map((v,i)=>`<div class="cell${i===hi?' hi':''}${i===mx?' mx':''}${cls[i]?' '+cls[i]:''}"><span class="ix">[${i}]</span><span class="v">${v===undefined?'?':esc(v)}</span></div>`).join('')}</div></div>`;}
+
+/* ---------- tracer ---------- */
+function record(run,p,limit){const steps=[];let out='';const STOP={};
+  const T={at(line,vars,note='',seg=0,arrs=null){steps.push({line,vars:{...vars},out,note,seg,arrs:arrs&&arrs.map(a=>({...a,vals:[...a.vals]}))});if(steps.length>=limit)throw STOP;},print(s){out+=s;}};
+  try{run(T,p)}catch(e){if(e!==STOP)throw e;}return{steps};}
+function mountTracer(root,cfg){
+  root.className='tracer';
+  root.innerHTML=`<div class="tr-head"><span class="tr-title"></span><span class="tr-count"></span></div>
+  <div class="tr-code"></div><p class="tr-note" aria-live="polite"></p><div class="tr-arr" hidden></div>
+  <div class="tr-io"><div class="tr-vars"><div class="cap">變數</div><dl></dl></div><div class="tr-out"><div class="cap">輸出</div><pre></pre></div></div>
+  <div class="tr-ctrl"><button data-a="reset" aria-label="回到開頭">⏮</button><button data-a="prev">上一步</button><button data-a="play" class="primary">▶ 播放</button><button data-a="next">下一步</button><button data-a="end" aria-label="跳到最後">⏭</button><input type="range" min="0" value="0" aria-label="拖曳到任一步"></div>`;
+  const q=s=>root.querySelector(s);
+  const codeEl=q('.tr-code'),note=q('.tr-note'),arrEl=q('.tr-arr'),dl=q('.tr-vars dl'),outEl=q('.tr-out pre'),count=q('.tr-count'),range=q('input[type=range]');
+  const bPrev=q('[data-a=prev]'),bNext=q('[data-a=next]'),bPlay=q('[data-a=play]'),bReset=q('[data-a=reset]'),bEnd=q('[data-a=end]');
+  q('.tr-title').textContent=cfg.title||'';
+  let st,idx=0,timer=null;
+  function stop(){clearInterval(timer);timer=null;bPlay.textContent='▶ 播放';}
+  function show(){
+    const s=st.steps[idx],pv=st.steps[idx-1];
+    codeEl.querySelectorAll('.ln').forEach(el=>el.classList.toggle('cur',+el.dataset.l===s.line));
+    codeEl.querySelectorAll('.seg').forEach(el=>el.classList.toggle('on',+el.dataset.seg===s.seg&&s.seg>0));
+    note.textContent=s.note||' ';
+    arrEl.hidden=!s.arrs;if(s.arrs)arrEl.innerHTML=s.arrs.map(a=>strip(a.name,a.vals,a)).join('');
+    dl.innerHTML=Object.entries(s.vars).map(([k,v])=>`<div class="${pv&&pv.vars[k]!==v?'chg':''}"><dt>${esc(k)}</dt><dd>${v===undefined?'?':esc(String(v))}</dd></div>`).join('');
+    outEl.textContent=s.out;outEl.scrollTop=outEl.scrollHeight;
+    count.textContent=`第 ${idx+1} / ${st.steps.length} 步`;range.value=idx;
+    bPrev.disabled=bReset.disabled=idx===0;bNext.disabled=bEnd.disabled=idx===st.steps.length-1;
+    const cur=codeEl.querySelector('.ln.cur');
+    if(cur){const t=cur.offsetTop,h=codeEl.clientHeight;if(t<codeEl.scrollTop+4||t>codeEl.scrollTop+h-30)codeEl.scrollTop=t-h/2;}
+  }
+  function build(){
+    stop();const p=cfg.params?cfg.params():{};
+    const lines=typeof cfg.lines==='function'?cfg.lines(p):cfg.lines;
+    codeEl.innerHTML=lines.map((l,i)=>`<div class="ln" data-l="${i}"><span class="no">${i+1}</span><span class="tx">${renderLine(l)||' '}</span></div>`).join('');
+    st=record(cfg.run,p,cfg.limit||800);range.max=st.steps.length-1;idx=0;show();
+  }
+  bNext.onclick=()=>{stop();if(idx<st.steps.length-1){idx++;show();}};
+  bPrev.onclick=()=>{stop();if(idx>0){idx--;show();}};
+  bReset.onclick=()=>{stop();idx=0;show();};
+  bEnd.onclick=()=>{stop();idx=st.steps.length-1;show();};
+  range.oninput=()=>{stop();idx=+range.value;show();};
+  bPlay.onclick=()=>{if(timer){stop();return;}if(idx>=st.steps.length-1)idx=0;bPlay.textContent='❚❚ 暫停';
+    timer=setInterval(()=>{if(idx>=st.steps.length-1){stop();return;}idx++;show();},cfg.speed||550);};
+  build();return{build};
+}
+
+/* ---------- 6.1 why ---------- */
+const NAMES=['tom','john','marry','joe','peter','james'];
+function why(){const n=+$('wn').value;$('wn-v').textContent=n;
+  let L;
+  if(n===6){L=['int tom, john, marry, joe, peter, james;','int sum;','',...NAMES.map((v,i)=>`cout << "輸入 ${i+1} 號成績 "; cin >> ${v};`),'sum = tom + john + marry + joe + peter + james;','cout << "總成績為 " << sum << endl;'];}
+  else{const v=Array.from({length:n},(_,i)=>'a'+(i+1));L=[`int ${v.join(', ')};`,'int sum;','',...v.map((x,i)=>`cout << "輸入 ${i+1} 號成績 "; cin >> ${x};`),`sum = ${v.join(' + ')};`,'cout << "總成績為 " << sum << endl;'];}
+  $('wcode1').innerHTML=L.map(hl).join('\n');$('wcode1').style.whiteSpace='pre';
+  $('wc1').textContent=L.filter(x=>x).length;
+  const A=[`int a[${n}], i, sum = 0;`,'',`for (i = 0; i < ${n}; i++) {`,'    cout << "輸入 " << i + 1 << " 號成績 "; cin >> a[i];','    sum += a[i];','}','cout << "總成績為 " << sum << endl;'];
+  $('wcode2').innerHTML=A.map(hl).join('\n');$('wc2').textContent=A.filter(x=>x).length;}
+$('wn').oninput=why;why();
+$('map-tbl').innerHTML='<tr><th>變數</th><th>陣列元素</th><th>索引</th></tr>'+NAMES.map((n,i)=>`<tr><td class="m">${n}</td><td class="m">a[${i}]</td><td class="m">${i}</td></tr>`).join('');
+const MV=[78,92,65,88,70,95],BASE=0x61fe00;
+$('mem').innerHTML=MV.map((v,i)=>`<button class="cell" data-i="${i}"><span class="ix">a[${i}]</span><span class="v">${v}</span><span class="ad">0x${(BASE+4*i).toString(16)}</span></button>`).join('');
+function memPick(i){$('mem').querySelectorAll('.cell').forEach((c,j)=>c.classList.toggle('hi',j===i));
+  $('mem-info').innerHTML=`a[${i}] 的位址 = a 的起始位址 + ${i} × 4 = 0x${BASE.toString(16)} + ${i*4} = <b class="mono">0x${(BASE+4*i).toString(16)}</b>，內容是 ${MV[i]}。`;}
+$('mem').querySelectorAll('.cell').forEach(c=>c.onclick=()=>memPick(+c.dataset.i));memPick(2);
+
+/* ---------- 6.2 loop ---------- */
+const trLoop=mountTracer($('tr-loop'),{title:'輸入 → 輸出 → 加總（n = 6）',speed:450,
+  params:()=>{const v=nums($('lp-in').value).slice(0,6);while(v.length<6)v.push(0);return{v};},
+  lines:['int a[6], i, sum;','for (⟦1:i = 0⟧; ⟦2:i < 6⟧; ⟦3:i++⟧)','    cin >> a[i];','for (⟦4:i = 0⟧; ⟦5:i < 6⟧; ⟦6:i++⟧)','    cout << a[i] << " ";','sum = 0;','for (⟦7:i = 0⟧; ⟦8:i < 6⟧; ⟦9:i++⟧)','    sum += a[i];','cout << endl << "總成績為 " << sum << endl;'],
+  run(T,p){const a=Array(6).fill(undefined);let i,sum;const S=(hi)=>[{name:'a',vals:a,hi}];
+    T.at(0,{i,sum},'宣告 6 個元素的陣列，內容還不確定',0,S());
+    const loop=(base,line,body,note)=>{i=0;T.at(line,{i,sum},'',base+1,S());
+      while(true){const c=i<6;T.at(line,{i,sum},`i < 6 → ${c}`,base+2,S(c?i:-1));if(!c)break;body();i++;T.at(line,{i,sum},'',base+3,S());}};
+    loop(0,1,()=>{a[i]=p.v[i];T.at(2,{i,sum},`讀入 ${p.v[i]}，存到 a[${i}]`,0,S(i));});
+    loop(3,3,()=>{T.print(a[i]+' ');T.at(4,{i,sum},`輸出 a[${i}] = ${a[i]}`,0,S(i));});
+    sum=0;T.at(5,{i,sum},'',0,S());
+    loop(6,6,()=>{sum+=a[i];T.at(7,{i,sum},`sum 加上 a[${i}] = ${a[i]}`,0,S(i));});
+    T.print(`\n總成績為 ${sum}\n`);T.at(8,{i,sum},'',0,S());}});
+$('lp-in').oninput=()=>trLoop.build();
+
+/* ---------- 6.3 decl ---------- */
+function dc(){const n=Math.max(1,Math.min(12,Math.round(+$('dc-n').value||1))),sz=+$('dc-t').value,tn=$('dc-t').selectedOptions[0].text,k=Math.round(+$('dc-k').value);
+  const show=Math.max(n,Math.min(k+1,n+2));
+  $('dc-arr').innerHTML=Array.from({length:show},(_,i)=>{const o=i>=n;return `<div class="cell${o?' oob':''}${i===k?' hi':''}"><span class="ix">${o?'超出':'['+i+']'}</span><span class="v">a[${i}]</span><span class="ad">+${i*sz}</span></div>`;}).join('');
+  $('dc-info').innerHTML=`共 ${n} 個元素：a[0] ～ a[${n-1}]，每個 ${sz} Byte${sz>1?'s':''}，整個陣列 sizeof(a) = ${n} × ${sz} = <b>${n*sz}</b> Bytes。`;
+  const m=$('dc-k-msg');
+  if(k>=0&&k<n){m.className='res-msg ok';m.textContent=`✓ a[${k}] 是第 ${k+1} 個元素，可以正常存取。`;}
+  else{m.className='res-msg bad';m.textContent=`✗ 超出範圍！合法的索引只有 0 ～ ${n-1}。C++ 不會幫你檢查，a[${k}] 會讀寫到陣列以外的記憶體：可能讀到亂七八糟的值、改壞別的變數，甚至讓程式當掉。`;}}
+['dc-t','dc-n','dc-k'].forEach(id=>$(id).addEventListener('input',dc));dc();
+
+/* ---------- 6.4 init ---------- */
+const IP=['int a[5] = {10, 11, 12, 13, 14};','int a[5] = {10};','int a[5] = {};','int a[5] = {0};','int a[] = {10, 11, 12, 13, 14};','int a[5] = {1};','int a[5];','int a[3] = {1, 2, 3, 4};'];
+chips($('in-pre'),IP,i=>{$('in-code').value=IP[i];ini();},0);$('in-code').value=IP[0];
+function ini(){const s=$('in-code').value.trim(),m=s.match(/^int\s+([A-Za-z_]\w*)\s*\[\s*(\d*)\s*\]\s*(?:=\s*\{([^{}]*)\})?\s*;?$/),msg=$('in-msg');
+  if(!m){$('in-arr').innerHTML='';msg.className='res-msg bad';msg.textContent='看不懂這個宣告。請用「int 名稱[大小] = {值, 值, …};」的格式。';return;}
+  const[,nm,szS,init]=m;const vals=init===undefined?null:(init.trim()?init.split(',').map(x=>x.trim()):[]);
+  if(vals&&vals.some(v=>!/^-?\d+$/.test(v))){msg.className='res-msg bad';msg.textContent='大括號裡請用逗號分隔的整數。';$('in-arr').innerHTML='';return;}
+  let n;
+  if(szS===''){if(!vals){msg.className='res-msg bad';msg.textContent=`編譯錯誤：storage size of '${nm}' isn't known。沒寫大小時，一定要給初始值，編譯器才知道要幾個元素。`;$('in-arr').innerHTML='';return;}
+    if(!vals.length){msg.className='res-msg bad';msg.textContent=`編譯錯誤：zero-size array '${nm}'。`;$('in-arr').innerHTML='';return;}n=vals.length;}
+  else n=+szS;
+  if(n<1||n>20){msg.className='res-msg bad';msg.textContent=n<1?'陣列大小必須大於 0。':'示範只顯示到 20 個元素。';$('in-arr').innerHTML='';return;}
+  if(vals&&vals.length>n){msg.className='res-msg bad';msg.textContent=`編譯錯誤：too many initializers for 'int [${n}]'。給了 ${vals.length} 個初始值，但陣列只有 ${n} 個元素。`;$('in-arr').innerHTML='';return;}
+  const show=[],cls=[];for(let i=0;i<n;i++){if(!vals){show.push('?');cls.push('g');}else if(i<vals.length){show.push(vals[i]);cls.push('');}else{show.push('0');cls.push('z');}}
+  $('in-arr').innerHTML=strip(nm,show,{cls});
+  msg.className='res-msg';
+  if(!vals)msg.innerHTML=`<span class="status warn">沒有初始化：${n} 個元素的內容都不確定（記憶體裡原本的殘值）。使用前一定要先給值。</span>`;
+  else if(szS==='')msg.textContent=`沒寫大小，依初始值個數視為 int ${nm}[${n}]。`;
+  else if(vals.length===n)msg.textContent='全部元素都有給初始值。';
+  else if(vals.length===0)msg.textContent='大括號是空的：全部元素都設為 0。';
+  else if(vals.every(v=>+v===0))msg.textContent='全部元素都是 0：a[0] 是寫明的 0，其餘自動補 0。';
+  else msg.textContent=`只給了前 ${vals.length} 個元素的值，其餘 ${n-vals.length} 個自動設為 0。`;}
+$('in-code').oninput=ini;ini();
+let asI=0;
+const AS=[
+ {lines:['int a[10], i;','for (⟦1:i = 0⟧; ⟦2:i < 10⟧; ⟦3:i++⟧)','    a[i] = 0;'],run(T){const a=Array(10).fill(undefined);let i;const S=h=>[{name:'a',vals:a,hi:h}];T.at(0,{i},'還沒給值，內容不確定',0,S());i=0;T.at(1,{i},'',1,S());
+   while(true){const c=i<10;T.at(1,{i},`i < 10 → ${c}`,2,S(c?i:-1));if(!c)break;a[i]=0;T.at(2,{i},`a[${i}] = 0`,0,S(i));i++;T.at(1,{i},'',3,S());}T.at(2,{i},'10 個元素都設為 0',0,S());}},
+ {lines:['int a[4];','a[0] = 5; a[1] = 6; a[2] = 7; a[3] = 8;'],run(T){const a=Array(4).fill(undefined);const S=h=>[{name:'a',vals:a,hi:h}];T.at(0,{},'還沒給值',0,S());[5,6,7,8].forEach((v,i)=>{a[i]=v;T.at(1,{},`a[${i}] = ${v}`,0,S(i));});}}];
+const trAs=mountTracer($('tr-asg'),{title:'給陣列元素值',speed:350,lines:()=>AS[asI].lines,run:T=>AS[asI].run(T)});
+chips($('as-pre'),['用 for 全部設為 0','逐一指定資料值'],i=>{asI=i;trAs.build();},0);
+
+/* ---------- 6.5 ops ---------- */
+const OPS=[
+ {t:'cout << a;',bad:1,code:['cout << a;'],f:(a,b)=>({msg:'沒有印出內容！陣列名稱是記憶體位址，印出來的是像 0x61fe00 這樣的位址。',cls:'warn',out:'0x61fe00'})},
+ {t:'cout << a[i];',good:1,code:['for (i = 0; i < 5; i++)','    cout << a[i] << " ";'],f:a=>({msg:'用索引逐一輸出元素，才看得到內容。',cls:'ok',out:a.join(' ')})},
+ {t:'b = a;',bad:1,code:['int a[5], b[5];','b = a;'],f:()=>({msg:"編譯錯誤：invalid array assignment。陣列不能直接用 = 複製。",cls:'bad'})},
+ {t:'b[i] = a[i];',good:1,code:['for (i = 0; i < 5; i++)','    b[i] = a[i];'],f:(a,b)=>({msg:'逐一複製每個元素，b 的內容變得和 a 一樣。',cls:'ok',b:[...a],hiB:true})},
+ {t:'if (b != a)',bad:1,code:['if (b != a)','    cout << "不相等";'],f:(a,b)=>({msg:`結果永遠是「不相等」！比較的是兩個陣列的位址，不是內容。${a.join()===b.join()?'這裡 a、b 的內容明明一樣，卻還是判斷為不相等。':''}`,cls:'warn',out:'不相等'})},
+ {t:'if (b[i] != a[i])',good:1,code:['same = 1;','for (i = 0; i < 5; i++)','    if (b[i] != a[i]) same = 0;'],f:(a,b)=>{const d=a.map((v,i)=>v!==b[i]);const any=d.some(Boolean);return{msg:any?`逐一比較：索引 ${d.map((x,i)=>x?i:-1).filter(i=>i>=0).join('、')} 的元素不同，same = 0。`:'逐一比較：每個元素都相同，same = 1。',cls:'ok',diff:d};}},
+ {t:'c = a + b;',bad:1,code:['int a[5], b[5], c[5];','c = a + b;'],f:()=>({msg:"編譯錯誤：invalid operands of types 'int [5]' and 'int [5]' to binary 'operator+'。陣列不能直接相加。",cls:'bad'})},
+ {t:'c[i] = b[i] + a[i];',good:1,code:['for (i = 0; i < 5; i++)','    c[i] = b[i] + a[i];'],f:(a,b)=>({msg:'大小相同的陣列，逐一把對應位置的元素相加。',cls:'ok',c:a.map((v,i)=>v+b[i])})}];
+let opI=4;
+function opArr(id){const v=nums($(id).value).slice(0,5);while(v.length<5)v.push(0);return v;}
+$('op-btns').innerHTML=OPS.map((o,i)=>`<button class="opbtn ${o.bad?'bad':'good'}" data-i="${i}"><code>${esc(o.t)}</code></button>`).join('');
+$('op-btns').querySelectorAll('button').forEach(b=>b.onclick=()=>{opI=+b.dataset.i;op();});
+function op(){const a=opArr('op-a'),b=opArr('op-b'),o=OPS[opI],r=o.f(a,b);
+  $('op-btns').querySelectorAll('button').forEach((x,j)=>x.classList.toggle('on',j===opI));
+  $('op-code').innerHTML=o.code.map(hl).join('\n');
+  const m=$('op-msg');m.className='res-msg '+r.cls;m.textContent=r.msg;
+  const dcls=r.diff?r.diff.map(x=>x?'diff':''):[];
+  let h=strip('a',a,{cls:dcls})+strip('b',r.b||b,{cls:r.hiB?a.map(()=>'mx'):dcls});
+  if(r.c)h+=strip('c',r.c,{cls:r.c.map(()=>'mx')});
+  if(r.out!==undefined)h+=`<pre class="console" style="margin-top:4px">${esc(r.out)}</pre>`;
+  $('op-arrs').innerHTML=h;}
+['op-a','op-b'].forEach(id=>$(id).oninput=op);op();
+
+/* ---------- 6.6 max ---------- */
+const trMax=mountTracer($('tr-max'),{title:'找最高分',speed:500,
+  params:()=>{let v=nums($('mx-v').value).slice(0,10);if(!v.length)v=[0];return{v,zero:$('mx-zero').checked};},
+  lines:p=>['#include <iostream>','using namespace std;','','int main(){','    int i, max;',`    int n = ${p.v.length}, a[n] = {${p.v.join(', ')}};`,'',p.zero?'    max = 0;':'    max = a[0];','    for (⟦1:i = 1⟧; ⟦2:i < n⟧; ⟦3:i++⟧)','        if (max < a[i])','            max = a[i];','','    for (⟦4:i = 0⟧; ⟦5:i < n⟧; ⟦6:i++⟧)','        cout << a[i] << "\\t";','    cout << endl;','','    cout << "最高分 " << max << endl;','','    return 0;','}'],
+  run(T,p){const a=p.v,n=a.length;let i,max,mi=-1;const S=h=>[{name:'a',vals:a,hi:h,mx:mi}];
+    T.at(4,{n,i,max},'宣告最高分 max',0,S());T.at(5,{n,i,max},'宣告陣列並初始化為成績',0,S());
+    if(p.zero){max=0;T.at(7,{n,i,max},'最高分先設為 0',0,S());}else{max=a[0];mi=0;T.at(7,{n,i,max},'最高分先設為第 1 個元素 a[0]',0,S(0));}
+    i=1;T.at(8,{n,i,max},'從第 2 個元素開始比',1,S());
+    while(true){const c=i<n;T.at(8,{n,i,max},`i < n → ${i} < ${n} → ${c}`,2,S(c?i:-1));if(!c)break;
+      const g=max<a[i];T.at(9,{n,i,max},`max < a[${i}] → ${max} < ${a[i]} → ${g}`,0,S(i));
+      if(g){max=a[i];mi=i;T.at(10,{n,i,max},`最高分更新為 a[${i}] = ${max}`,0,S(i));}
+      i++;T.at(8,{n,i,max},'',3,S());}
+    i=0;T.at(12,{n,i,max},'輸出陣列元素',4,S());
+    while(true){const c=i<n;T.at(12,{n,i,max},`i < n → ${c}`,5,S(c?i:-1));if(!c)break;T.print(a[i]+'\t');T.at(13,{n,i,max},'',0,S(i));i++;T.at(12,{n,i,max},'',6,S());}
+    T.print('\n');T.at(14,{n,i,max},'換行',0,S());T.print(`最高分 ${max}\n`);T.at(16,{n,i,max},'',0,S());T.at(18,{n,i,max},'',0,S());}});
+function mxNote(){const v=nums($('mx-v').value).slice(0,10),z=$('mx-zero').checked,real=v.length?Math.max(...v):0,got=z?Math.max(0,...v):real;
+  $('mx-note').innerHTML=z&&got!==real?`<span class="status bad">錯了！真正的最高分是 ${real}，程式卻輸出 ${got}。所有成績都比 0 小時，max 永遠不會被更新。所以 max 要用 a[0] 當初值，而不是 0。</span>`:z?'目前結果剛好正確，但如果成績都是負數就會出錯，試試下面的按鈕。':'';trMax.build();}
+['mx-v','mx-zero'].forEach(id=>$(id).addEventListener('input',mxNote));
+$('mx-neg').onclick=()=>{$('mx-v').value='-5, -12, -3, -8';$('mx-zero').checked=true;mxNote();};mxNote();
+
+/* ---------- quiz ---------- */
+const Q=[
+ {tag:'陣列 · 11',q:'若 A[1]、A[2]，和 A[3] 分別為陣列 A[] 的三個元素（element），下列哪個程式片段可以將 A[1] 和 A[2] 的內容交換？',code_opts:true,
+  opts:['A[1] = A[2];  A[2] = A[1];','A[3] = A[1];  A[1] = A[2];  A[2] = A[3];','A[2] = A[1];  A[3] = A[2];  A[1] = A[3];','以上皆可'],ans:1,
+  exp:'交換兩個值需要一個暫存的地方，(B) 用 A[3] 當暫存：先把 A[1] 存到 A[3]，A[1] 拿到 A[2]，A[2] 再從 A[3] 取回原本的 A[1]。(A) 第一步就把 A[1] 原本的值蓋掉了。假設 A[1] = 10、A[2] = 20、A[3] = 30：',
+  extra:()=>{const run=k=>{const A=[0,10,20,30];if(k===0){A[1]=A[2];A[2]=A[1];}if(k===1){A[3]=A[1];A[1]=A[2];A[2]=A[3];}if(k===2){A[2]=A[1];A[3]=A[2];A[1]=A[3];}return A;};
+    return `<div class="tbl"><table class="mini"><tr><th>選項</th><th>A[1]</th><th>A[2]</th><th>A[3]</th><th>交換成功？</th></tr>${[0,1,2].map(k=>{const A=run(k),ok=A[1]===20&&A[2]===10;return `<tr><td class="mono">(${'ABC'[k]})</td><td class="mono">${A[1]}</td><td class="mono">${A[2]}</td><td class="mono">${A[3]}</td><td class="${ok?'':'bad'}">${ok?'✓':'✗'}</td></tr>`;}).join('')}</table></div>`;}},
+ {tag:'陣列 · 4',q:'經過運算後，下列程式的輸出為何？',
+  code:'for (i=1; i<=100; i=i+1) {\n    b[i] = i;\n}\na[0] = 0;\nfor (i=1; i<=100; i=i+1) {\n    a[i] = b[i] + a[i-1];\n}\nprintf("%d\\n", a[50]-a[30]);',
+  opts:['1275','20','1000','810'],ans:3,
+  exp:'b[i] = i，而 a[i] = a[i−1] + i，所以 a[i] 是 1 加到 i 的和：a[50] = 1 + 2 + … + 50 = 1275，a[30] = 1 + … + 30 = 465。相減就是 31 加到 50：1275 − 465 = <b>810</b>。(A) 1275 是 a[50] 本身。',
+  extra:()=>{const a=[0];for(let i=1;i<=10;i++)a.push(a[i-1]+i);return `<p class="small">前幾項：</p>${strip('a',a)}<p class="small mono">a[30] = 30×31/2 = 465，a[50] = 50×51/2 = 1275</p>`;}},
+ {tag:'陣列 · 9',q:'請問下列程式輸出為何？',
+  code:'int A[5], B[5], i, c;\n…\nfor (i=1; i<=4; i=i+1) {\n    A[i] = 2 + i*4;\n    B[i] = i*5;\n}\nc = 0;\nfor (i=1; i<=4; i=i+1) {\n    if (B[i] > A[i]) {\n        c = c + (B[i] % A[i]);\n    }\n    else {\n        c = 1;\n    }\n}\nprintf("%d\\n", c);',
+  opts:['1','4','3','33'],ans:1,
+  exp:'A[1..4] = 6, 10, 14, 18；B[1..4] = 5, 10, 15, 20。i = 1：5 > 6 不成立，c = 1；i = 2：10 > 10 不成立，c = 1；i = 3：15 > 14，c = 1 + 15 % 14 = 2；i = 4：20 > 18，c = 2 + 20 % 18 = <b>4</b>。注意 else 是把 c <b>設為</b> 1，不是加 1。',
+  trace:{title:'逐步追蹤',speed:450,lines:['int A[5], B[5], i, c;','for (⟦1:i=1⟧; ⟦2:i<=4⟧; ⟦3:i=i+1⟧) {','    A[i] = 2 + i*4;','    B[i] = i*5;','}','c = 0;','for (⟦4:i=1⟧; ⟦5:i<=4⟧; ⟦6:i=i+1⟧) {','    if (B[i] > A[i]) {','        c = c + (B[i] % A[i]);','    }','    else {','        c = 1;','    }','}','printf("%d\\n", c);'],
+   run(T){const A=Array(5).fill(undefined),B=Array(5).fill(undefined);let i,c;const S=h=>[{name:'A',vals:A,hi:h},{name:'B',vals:B,hi:h}];
+    T.at(0,{i,c},'A[0]、B[0] 沒有用到',0,S());i=1;T.at(1,{i,c},'',1,S());
+    while(true){const k=i<=4;T.at(1,{i,c},`i <= 4 → ${k}`,2,S(k?i:-1));if(!k)break;A[i]=2+i*4;T.at(2,{i,c},`A[${i}] = 2 + ${i}*4 = ${A[i]}`,0,S(i));B[i]=i*5;T.at(3,{i,c},`B[${i}] = ${i}*5 = ${B[i]}`,0,S(i));i++;T.at(1,{i,c},'',3,S());}
+    c=0;T.at(5,{i,c},'',0,S());i=1;T.at(6,{i,c},'',4,S());
+    while(true){const k=i<=4;T.at(6,{i,c},`i <= 4 → ${k}`,5,S(k?i:-1));if(!k)break;const g=B[i]>A[i];T.at(7,{i,c},`B[${i}] > A[${i}] → ${B[i]} > ${A[i]} → ${g}`,0,S(i));
+      if(g){c=c+B[i]%A[i];T.at(8,{i,c},`c = c + ${B[i]} % ${A[i]} = c + ${B[i]%A[i]}`,0,S(i));}else{T.at(10,{i,c},'走 else',0,S(i));c=1;T.at(11,{i,c},'c 被設為 1',0,S(i));}
+      i++;T.at(6,{i,c},'',6,S());}
+    T.print(c+'\n');T.at(14,{i,c},'',0,S());}}},
+ {tag:'陣列 · 11',q:'定義 a[n] 為一陣列（array），陣列元素的指標為 0 至 n−1。若要將陣列中 a[0] 的元素移到 a[n−1]，下列程式片段空白處該填入何運算式？',
+  code:'int i, hold, n;\n…\nfor (i=0; i<=_____ ; i=i+1) {\n    hold = a[i];\n    a[i] = a[i+1];\n    a[i+1] = hold;\n}',code_opts:true,
+  opts:['n+1','n','n-1','n-2'],ans:3,
+  exp:'迴圈每一輪把 a[i] 和 a[i+1] 交換，讓原本的 a[0] 一路往後移。最後一次要交換 a[n−2] 和 a[n−1]，所以 i 最大是 <b>n−2</b>。若填 n−1，最後會存取 a[n]，超出陣列範圍。下面以 n = 5、a = {1, 2, 3, 4, 5} 追蹤：',
+  trace:{title:'n = 5，i <= n-2',speed:450,lines:['int a[5] = {1, 2, 3, 4, 5}, n = 5, i, hold;','for (⟦1:i=0⟧; ⟦2:i<=n-2⟧; ⟦3:i=i+1⟧) {','    hold = a[i];','    a[i] = a[i+1];','    a[i+1] = hold;','}'],
+   run(T){const a=[1,2,3,4,5];let i,hold;const S=h=>[{name:'a',vals:a,hi:h,mx:a.indexOf(1)}];T.at(0,{i,hold},'綠框是原本的 a[0]（值為 1）',0,S());i=0;T.at(1,{i,hold},'',1,S());
+    while(true){const k=i<=3;T.at(1,{i,hold},`i <= 3 → ${k}`,2,S(k?i:-1));if(!k)break;hold=a[i];T.at(2,{i,hold},'',0,S(i));a[i]=a[i+1];T.at(3,{i,hold},'',0,S(i));a[i+1]=hold;T.at(4,{i,hold},`a[${i}] 和 a[${i+1}] 交換完成`,0,S(i+1));i++;T.at(1,{i,hold},'',3,S());}
+    T.at(5,{i,hold},'原本的 a[0] 已經移到 a[4] = a[n-1]',0,S());}}},
+ {tag:'陣列 · 5',q:'下列程式碼執行後輸出結果為何？',
+  code:'int a[9] = {1, 3, 5, 7, 9, 8, 6, 4, 2};\nint n=9, tmp;\n\nfor (int i=0; i<n; i=i+1) {\n    tmp = a[i];\n    a[i] = a[n-i-1];\n    a[n-i-1] = tmp;\n}\nfor (int i=0; i<=n/2; i=i+1)\n    printf("%d %d ", a[i], a[n-i-1]);',
+  opts:['2 4 6 8 9 7 5 3 1 9','1 3 5 7 9 2 4 6 8 9','1 2 3 4 5 6 7 8 9 9','2 4 6 8 5 1 3 7 9 9'],ans:2,code_opts:true,
+  exp:'第一個迴圈 i 從 0 跑到 8，每組 a[i] 和 a[n−i−1] 都被交換了<b>兩次</b>（例如 i = 0 換一次，i = 8 又換回來），所以陣列最後回到原樣。第二個迴圈 i = 0 ～ 4（n/2 = 4），依序印出頭尾配對：(1,2)、(3,4)、(5,6)、(7,8)、(9,9)，得到 <b>1 2 3 4 5 6 7 8 9 9</b>。若迴圈只跑到 i &lt; n/2，才是真正的反轉。',
+  trace:{title:'逐步追蹤',speed:400,lines:['int a[9] = {1, 3, 5, 7, 9, 8, 6, 4, 2};','int n=9, tmp;','for (⟦1:int i=0⟧; ⟦2:i<n⟧; ⟦3:i=i+1⟧) {','    tmp = a[i];','    a[i] = a[n-i-1];','    a[n-i-1] = tmp;','}','for (⟦4:int i=0⟧; ⟦5:i<=n/2⟧; ⟦6:i=i+1⟧)','    printf("%d %d ", a[i], a[n-i-1]);'],
+   run(T){const a=[1,3,5,7,9,8,6,4,2],n=9;let i,tmp;const S=(h,m)=>[{name:'a',vals:a,hi:h,mx:m??-1}];T.at(0,{i,tmp},'',0,S());T.at(1,{n,i,tmp},'',0,S());i=0;T.at(2,{n,i,tmp},'',1,S());
+    while(true){const k=i<n;T.at(2,{n,i,tmp},`i < 9 → ${k}`,2,S(k?i:-1,k?n-i-1:-1));if(!k)break;tmp=a[i];T.at(3,{n,i,tmp},'',0,S(i,n-i-1));a[i]=a[n-i-1];T.at(4,{n,i,tmp},'',0,S(i,n-i-1));a[n-i-1]=tmp;T.at(5,{n,i,tmp},i>=n/2?`a[${i}] 和 a[${n-i-1}] 又被換回來了！`:`交換 a[${i}] 和 a[${n-i-1}]`,0,S(i,n-i-1));i++;T.at(2,{n,i,tmp},'',3,S());}
+    i=0;T.at(7,{n,i,tmp},'陣列回到原樣',4,S());
+    while(true){const k=i<=4;T.at(7,{n,i,tmp},`i <= n/2 → i <= 4 → ${k}`,5,S(k?i:-1,k?n-i-1:-1));if(!k)break;T.print(`${a[i]} ${a[n-i-1]} `);T.at(8,{n,i,tmp},'',0,S(i,n-i-1));i++;T.at(7,{n,i,tmp},'',6,S());}}}},
+ {tag:'陣列 · 5',q:'若 A 是一個可儲存 n 筆整數的陣列，且資料儲存於 A[0]～A[n−1]。經過下列程式碼運算後，以下何者敘述<b>不一定</b>正確？',
+  code:'int A[n]={ … };\nint p = q = A[0];\nfor (int i=1; i<n; i=i+1) {\n    if (A[i] > p)\n        p = A[i];\n    if (A[i] < q)\n        q = A[i];\n}',
+  opts:['p 是 A 陣列資料中的最大值','q 是 A 陣列資料中的最小值','q < p','A[0] <= p'],ans:2,
+  exp:'p 找的是最大值、q 找的是最小值，(A)(B) 一定對；p 是最大值，所以 A[0] &lt;= p，(D) 也一定對。但如果陣列只有一個元素，或所有元素都相同，最大值等於最小值，q 和 p 相等，<b>q &lt; p 不成立</b>。在下面輸入陣列試試：',
+  extra:()=>`<div class="ctl-row small mono"><label for="q5a">A = {</label><input type="text" id="q5a" value="7, 7, 7" style="flex:1;min-width:0"><span>}</span></div><p class="small" id="q5r"></p>`,
+  after:()=>{const f=()=>{const A=nums($('q5a').value);if(!A.length){$('q5r').textContent='請輸入至少一個整數。';return;}let p=A[0],q=A[0];for(let i=1;i<A.length;i++){if(A[i]>p)p=A[i];if(A[i]<q)q=A[i];}
+    const c=[['(A) p 是最大值',p===Math.max(...A)],['(B) q 是最小值',q===Math.min(...A)],['(C) q < p',q<p],['(D) A[0] <= p',A[0]<=p]];
+    $('q5r').innerHTML=`p = <b>${p}</b>，q = <b>${q}</b><br>`+c.map(([t,ok])=>`<span class="${ok?'status ok':'status bad'}">${ok?'✓':'✗'} ${esc(t)}</span>`).join('　');};$('q5a').oninput=f;f();}},
+ {tag:'陣列 · 19',q:'下列程式擬找出陣列 A[] 中的最大值和最小值。不過，這段程式碼有誤，請問 A[] 初始值如何設定就可以測出程式有誤？',
+  code:'int main () {\n    int M = -1, N = 101, s = 3;\n    int A[] = ______?______;\n\n    for (int i=0; i<s; i=i+1) {\n        if (A[i]>M) {\n            M = A[i];\n        }\n        else if (A[i]<N) {\n            N = A[i];\n        }\n    }\n    printf("M = %d, N = %d\\n", M, N);\n    return 0;\n}',
+  opts:['{90, 80, 100}','{80, 90, 100}','{100, 90, 80}','{90, 100, 80}'],ans:1,code_opts:true,
+  exp:'錯誤在 <code>else if</code>：一個元素只要更新了最大值 M，就不會再檢查它是不是最小值。{80, 90, 100} 每個元素都比前一個大，每次都走 if，N 從來沒被更新，輸出 N = 101，錯誤就被測出來了。其他三組都有元素走到 else if，結果剛好正確。選一組初始值追蹤看看：',
+  extra:()=>`<div class="chiprow" id="q19c"></div><div id="q19t" style="margin-top:8px"></div>`,
+  after:()=>{const OPT=[[90,80,100],[80,90,100],[100,90,80],[90,100,80]];let k=1;
+    const tr=mountTracer($('q19t'),{title:'找最大值和最小值',speed:450,params:()=>({A:OPT[k]}),
+      lines:p=>['int M = -1, N = 101, s = 3;',`int A[] = {${p.A.join(', ')}};`,'for (⟦1:int i=0⟧; ⟦2:i<s⟧; ⟦3:i=i+1⟧) {','    if (A[i]>M) {','        M = A[i];','    }','    else if (A[i]<N) {','        N = A[i];','    }','}','printf("M = %d, N = %d\\n", M, N);'],
+      run(T,p){const A=p.A;let M=-1,N=101,i;const S=h=>[{name:'A',vals:A,hi:h}];T.at(0,{M,N,i},'',0,S());T.at(1,{M,N,i},'',0,S());i=0;T.at(2,{M,N,i},'',1,S());
+        while(true){const c=i<3;T.at(2,{M,N,i},`i < 3 → ${c}`,2,S(c?i:-1));if(!c)break;const g=A[i]>M;T.at(3,{M,N,i},`A[${i}] > M → ${A[i]} > ${M} → ${g}`,0,S(i));
+          if(g){M=A[i];T.at(4,{M,N,i},'更新 M，else if 不會再檢查',0,S(i));}else{const h=A[i]<N;T.at(6,{M,N,i},`A[${i}] < N → ${A[i]} < ${N} → ${h}`,0,S(i));if(h){N=A[i];T.at(7,{M,N,i},'更新 N',0,S(i));}}
+          i++;T.at(2,{M,N,i},'',3,S());}
+        T.print(`M = ${M}, N = ${N}\n`);T.at(10,{M,N,i},N===Math.min(...A)?'結果正確':`N 應該是 ${Math.min(...A)}，程式出錯了！`,0,S());}});
+    const ce=$('q19c');OPT.forEach((o,j)=>{const b=document.createElement('button');b.className='btn mono'+(j===k?' on':'');b.textContent=`(${'ABCD'[j]}) {${o.join(', ')}}`;b.onclick=()=>{k=j;ce.querySelectorAll('button').forEach(x=>x.classList.toggle('on',x===b));tr.build();};ce.appendChild(b);});}}
+];
+const quizEl=$('quiz');const answered={};
+function renderQuiz(){
+  quizEl.innerHTML='';
+  Q.forEach((q,qi)=>{
+    const card=document.createElement('article');card.className='q';
+    card.innerHTML=`<div class="stack"><div><div class="q-tag">APCS 觀念題 · ${esc(q.tag)}</div><p class="q-text">${q.q}</p></div>${q.code?`<pre class="snip">${q.code.split('\n').map(hl).join('\n')}</pre>`:''}</div>
+      <div><div class="opts">${q.opts.map((o,i)=>`<button class="opt" data-i="${i}"><span class="L">(${'ABCD'[i]})</span><span class="${q.code_opts||/^\d+$/.test(o)?'v':''}">${esc(o)}</span></button>`).join('')}</div><div class="exp" hidden></div></div>`;
+    const exp=card.querySelector('.exp');let tries=0;
+    card.querySelectorAll('.opt').forEach(b=>b.onclick=()=>{
+      const pick=+b.dataset.i;tries++;
+      if(!(qi in answered))answered[qi]=pick===q.ans;
+      if(pick!==q.ans){b.classList.add('wrong');b.disabled=true;exp.hidden=false;
+        exp.innerHTML=`<div class="verdict bad">✗ (${'ABCD'[pick]}) 不對，再選一次看看</div>`;score();return;}
+      card.querySelectorAll('.opt').forEach(x=>{x.disabled=true;});b.classList.add('right');
+      exp.hidden=false;
+      exp.innerHTML=`<div class="verdict ok">✓ 答對了${tries>1?`（第 ${tries} 次作答）`:''}</div><p>${q.exp}</p>${q.extra?q.extra():''}${q.trace?'<details class="trace"><summary>逐行追蹤這段程式</summary><div class="trh"></div></details>':''}`;
+      if(q.after)q.after();
+      if(q.trace){const d=exp.querySelector('details');d.addEventListener('toggle',()=>{const h=d.querySelector('.trh');if(d.open&&!h.dataset.m){h.dataset.m=1;mountTracer(h,q.trace);}});}
+      score();
+    });
+    quizEl.appendChild(card);
+  });
+  score();
+}
+function score(){const v=Object.values(answered);$('sc-done').textContent=v.length;$('sc-ok').textContent=v.filter(Boolean).length;$('sc-total').textContent=Q.length;}
+$('sc-reset').onclick=()=>{for(const k in answered)delete answered[k];renderQuiz();};
+renderQuiz();
+}
+</script>
+
+</body>
+</html>
